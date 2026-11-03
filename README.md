@@ -31,7 +31,7 @@ Planet Fitness is a Laravel-based gym management platform that connects **member
 
 ## Tech Stack
 
-- **Backend:** Laravel 12 (PHP 8.3+)
+- **Backend:** Laravel 13 (PHP 8.3+)
 - **Frontend:** Blade templates, Tailwind CSS 4, Vite
 - **Auth:** Laravel's built-in auth + [Laravel Socialite](https://laravel.com/docs/socialite) (Google OAuth)
 - **Media storage:** [Cloudinary](https://cloudinary.com/) (profile photos, exercise videos)
