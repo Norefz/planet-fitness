@@ -97,14 +97,21 @@
 
                 {{-- Trigger button --}}
                 <button @click="open = !open"
-                        class="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-xl
+                        class="flex flex-nowrap items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-xl
                                bg-white/10 border border-white/20 hover:bg-white/15
                                backdrop-blur-md transition-all duration-200 cursor-pointer">
 
                     {{-- Avatar: pakai foto profil member/foto Google kalau ada, fallback inisial --}}
                     @if(auth()->user()->avatar_url)
-                        <img src="{{ auth()->user()->avatar_url }}" alt="{{ $displayName }}"
-                             class="w-7 h-7 rounded-full object-cover flex-shrink-0 border border-white/20" />
+                        <span class="relative w-7 h-7 flex-shrink-0">
+                            <img src="{{ auth()->user()->avatar_url }}" alt=""
+                                 onerror="this.hidden = true; this.nextElementSibling.classList.remove('hidden')"
+                                 class="w-7 h-7 rounded-full object-cover border border-white/20" />
+                            <span class="hidden absolute inset-0 rounded-full bg-primary flex items-center justify-center
+                                         text-[11px] font-bold text-white">
+                                {{ $initials }}
+                            </span>
+                        </span>
                     @else
                         <span class="w-7 h-7 rounded-full bg-primary flex items-center justify-center
                                      text-[11px] font-bold text-white flex-shrink-0">
@@ -112,7 +119,7 @@
                         </span>
                     @endif
 
-                    <span class="text-sm font-semibold text-white max-w-[120px] truncate">
+                    <span class="hidden sm:inline-block text-sm font-semibold text-white max-w-[120px] truncate whitespace-nowrap">
                         {{ $displayName }}
                     </span>
 
