@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Member;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Mentor;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class BookingController extends Controller
@@ -45,15 +47,27 @@ class BookingController extends Controller
     {
         $validated = $request->validate([
             'mentor_id'    => ['required', 'uuid', 'exists:mentors,id'],
-            'scheduled_at' => ['required', 'date', 'after:now'],
+            'scheduled_at' => ['required', 'date_format:Y-m-d\\TH:i'],
             'topic'        => ['nullable', 'string', 'max:255'],
             'duration_minutes' => ['nullable', 'integer', 'in:30,60,90'],
         ], [
             'mentor_id.required'    => 'Pilih mentor terlebih dahulu.',
             'mentor_id.exists'      => 'Mentor tidak ditemukan.',
             'scheduled_at.required' => 'Pilih tanggal dan waktu sesi.',
-            'scheduled_at.after'    => 'Jadwal harus di masa depan.',
+            'scheduled_at.date_format' => 'Pilih tanggal dan jam sesi yang valid.',
         ]);
+
+        $scheduledAt = CarbonImmutable::createFromFormat(
+            '!Y-m-d\\TH:i',
+            $validated['scheduled_at'],
+            'Asia/Jakarta',
+        );
+        if ($scheduledAt->lessThanOrEqualTo(now('Asia/Jakarta'))) {
+            throw ValidationException::withMessages([
+                'scheduled_at' => 'Jadwal konsultasi harus berada di masa depan (WIB).',
+            ]);
+        }
+        $scheduledAtValue = $scheduledAt->format('Y-m-d H:i:s');
 
         $member = Auth::user()->member;
         $mentor = Mentor::findOrFail($validated['mentor_id']);
@@ -66,7 +80,7 @@ class BookingController extends Controller
         // Cek: member tidak boleh punya booking pending/confirmed di waktu yang sama
         $conflict = $member->bookings()
             ->whereIn('status', ['pending', 'confirmed'])
-            ->where('scheduled_at', $validated['scheduled_at'])
+            ->where('scheduled_at', $scheduledAtValue)
             ->exists();
 
         if ($conflict) {
@@ -76,7 +90,7 @@ class BookingController extends Controller
         // Cek: mentor tidak boleh punya booking confirmed di waktu yang sama
         $mentorConflict = $mentor->bookings()
             ->where('status', 'confirmed')
-            ->where('scheduled_at', $validated['scheduled_at'])
+            ->where('scheduled_at', $scheduledAtValue)
             ->exists();
 
         if ($mentorConflict) {
@@ -87,7 +101,7 @@ class BookingController extends Controller
             'member_id'        => $member->id,
             'mentor_id'        => $mentor->id,
             'topic'            => $validated['topic'] ?? null,
-            'scheduled_at'     => $validated['scheduled_at'],
+            'scheduled_at'     => $scheduledAtValue,
             'duration_minutes' => $validated['duration_minutes'] ?? 60,
             'status'           => 'pending',
         ]);

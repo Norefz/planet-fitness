@@ -101,7 +101,7 @@
                     Atur Jadwal Konsultasi — <span id="selectedMentorName" class="text-emerald-600 font-black">Pilih mentor di atas</span>
                 </h3>
 
-                <form action="{{ Auth::check() ? route('member.konsultasi.store') : '#' }}" method="POST" class="space-y-6">
+                <form id="consultationBookingForm" action="{{ Auth::check() ? route('member.konsultasi.store') : '#' }}" method="POST" class="space-y-6">
                     @csrf
                     <input type="hidden" name="mentor_id" id="mentorIdInput" value="">
 
@@ -112,7 +112,24 @@
 
                     <div class="space-y-2">
                         <label class="text-xs font-bold text-slate-400 uppercase tracking-wider block">Pilih Waktu & Tanggal Sesi</label>
-                        <input type="datetime-local" name="scheduled_at" required class="px-4 py-3 bg-slate-50/50 border border-slate-200 rounded-2xl text-sm text-slate-700 focus:outline-emerald-500" {{ Auth::guest() ? 'disabled' : '' }}>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="space-y-1.5">
+                                <label for="bookingDateInput" class="text-xs font-medium text-slate-500">Tanggal</label>
+                                <input id="bookingDateInput" type="date" name="scheduled_date" value="{{ old('scheduled_date') }}" required
+                                       class="w-full px-4 py-3 bg-slate-50/50 border border-slate-200 rounded-2xl text-sm text-slate-700 focus:outline-emerald-500"
+                                       {{ Auth::guest() ? 'disabled' : '' }}>
+                            </div>
+                            <div class="space-y-1.5">
+                                <label for="bookingTimeInput" class="text-xs font-medium text-slate-500">Jam (WIB)</label>
+                                <input id="bookingTimeInput" type="time" name="scheduled_time" value="{{ old('scheduled_time') }}" required
+                                       class="w-full px-4 py-3 bg-slate-50/50 border border-slate-200 rounded-2xl text-sm text-slate-700 focus:outline-emerald-500"
+                                       {{ Auth::guest() ? 'disabled' : '' }}>
+                            </div>
+                        </div>
+                        <input type="hidden" name="scheduled_at" id="scheduledAtInput">
+                        @error('scheduled_at')
+                            <p class="text-xs text-red-600">{{ $message }}</p>
+                        @enderror
                         <p class="text-[11px] text-slate-400 mt-1">* Waktu konsultasi menggunakan zona waktu WIB.</p>
                     </div>
 
@@ -328,6 +345,18 @@
     </style>
 
     <script>
+        document.getElementById('consultationBookingForm')?.addEventListener('submit', function (event) {
+            const date = document.getElementById('bookingDateInput').value;
+            const time = document.getElementById('bookingTimeInput').value;
+
+            if (!date || !time) {
+                event.preventDefault();
+                return;
+            }
+
+            document.getElementById('scheduledAtInput').value = `${date}T${time}`;
+        });
+
         function selectMentor(id, name) {
             document.getElementById('selectedMentorName').textContent = name;
             document.getElementById('mentorIdInput').value = id;
