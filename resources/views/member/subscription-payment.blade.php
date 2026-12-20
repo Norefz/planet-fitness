@@ -26,7 +26,7 @@
       @elseif($payment?->snap_token)
         <a id="pay-button" href="{{ $payment->snap_redirect_url }}" onclick="return typeof window.openMidtransPayment === 'function' ? window.openMidtransPayment(event) : true;" class="mt-6 w-full flex items-center justify-center gap-2 rounded-xl bg-ink-900 hover:bg-black text-white py-3.5 text-sm font-semibold transition-colors no-underline">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7H14a3.5 3.5 0 0 1 0 7H6"/></svg>
-          Bayar Sekarang
+          <span id="payment-button-label">{{ $paymentWasReused ? 'Lanjutkan pembayaran' : 'Bayar Sekarang' }}</span>
         </a>
         <p id="payment-message" class="hidden mt-3 text-xs text-amber-700"></p>
         <form method="POST" action="{{ route('member.payment.retry') }}" class="mt-3">@csrf<button type="submit" class="text-xs text-slate-500 hover:text-slate-700">Buat transaksi baru</button></form>
@@ -70,6 +70,7 @@
           onClose: () => {
             loading.classList.add('hidden');
             loading.classList.remove('flex');
+            document.getElementById('payment-button-label').textContent = 'Lanjutkan pembayaran';
           },
         });
       } catch (error) {

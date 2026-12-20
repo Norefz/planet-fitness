@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Member;
 use App\Models\SubscriptionPayment;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -100,29 +101,74 @@ class MidtransService
         }
 
         $transactionStatus = (string) ($payload['transaction_status'] ?? 'pending');
+        return $this->applyGatewayStatus($payment, $transactionStatus, $payload);
+    }
+
+    public function syncFromGateway(SubscriptionPayment $payment): SubscriptionPayment
+    {
+        $this->ensureConfigured();
+
+        $response = Http::acceptJson()
+            ->withBasicAuth(config('services.midtrans.server_key'), '')
+            ->connectTimeout(5)
+            ->timeout(10)
+            ->get($this->statusUrl($payment->order_id));
+
+        if (! $response->successful()) {
+            throw new RuntimeException('Midtrans gagal memeriksa status transaksi.');
+        }
+
+        $payload = $response->json();
+        if (($payload['order_id'] ?? null) !== $payment->order_id
+            || (int) (float) ($payload['gross_amount'] ?? 0) !== (int) $payment->amount) {
+            throw new RuntimeException('Data status transaksi Midtrans tidak cocok dengan transaksi membership.');
+        }
+
+        return $this->applyGatewayStatus(
+            $payment,
+            (string) ($payload['transaction_status'] ?? 'pending'),
+            $payload,
+        );
+    }
+
+    private function applyGatewayStatus(SubscriptionPayment $payment, string $transactionStatus, array $payload): SubscriptionPayment
+    {
         $isPaid = $transactionStatus === 'settlement'
             || ($transactionStatus === 'capture' && ($payload['fraud_status'] ?? 'accept') === 'accept');
 
-        $payment->update([
-            'status' => $isPaid ? 'paid' : $transactionStatus,
-            'payment_type' => $payload['payment_type'] ?? null,
-            'paid_at' => $isPaid ? ($payment->paid_at ?? now()) : null,
-            'gateway_payload' => $payload,
-        ]);
+        return DB::transaction(function () use ($payment, $transactionStatus, $payload, $isPaid) {
+            $lockedPayment = SubscriptionPayment::with('member')
+                ->whereKey($payment->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        if ($isPaid && $payment->member) {
-            $member = $payment->member;
-            $startsAt = $member->subscription_expires_at && $member->subscription_expires_at->isFuture()
-                ? $member->subscription_expires_at
-                : now();
+            // Midtrans may deliver the same successful status more than once.
+            // Apply a membership extension only on the first transition to paid.
+            if ($lockedPayment->status === 'paid') {
+                return $lockedPayment;
+            }
 
-            $member->update([
-                'subscription_type' => 'premium',
-                'subscription_expires_at' => $startsAt->copy()->addMonth(),
+            $lockedPayment->update([
+                'status' => $isPaid ? 'paid' : $transactionStatus,
+                'payment_type' => $payload['payment_type'] ?? null,
+                'paid_at' => $isPaid ? now() : null,
+                'gateway_payload' => $payload,
             ]);
-        }
 
-        return $payment;
+            if ($isPaid && $lockedPayment->member) {
+                $member = Member::whereKey($lockedPayment->member_id)->lockForUpdate()->firstOrFail();
+                $startsAt = $member->subscription_expires_at && $member->subscription_expires_at->isFuture()
+                    ? $member->subscription_expires_at
+                    : now();
+
+                $member->update([
+                    'subscription_type' => 'premium',
+                    'subscription_expires_at' => $startsAt->copy()->addMonth(),
+                ]);
+            }
+
+            return $lockedPayment->fresh('member');
+        });
     }
 
     public function monthlyPrice(): int
@@ -142,5 +188,14 @@ class MidtransService
         return config('services.midtrans.is_production')
             ? 'https://app.midtrans.com/snap/v1/transactions'
             : 'https://app.sandbox.midtrans.com/snap/v1/transactions';
+    }
+
+    private function statusUrl(string $orderId): string
+    {
+        $baseUrl = config('services.midtrans.is_production')
+            ? 'https://api.midtrans.com/v2'
+            : 'https://api.sandbox.midtrans.com/v2';
+
+        return $baseUrl . '/' . rawurlencode($orderId) . '/status';
     }
 }
