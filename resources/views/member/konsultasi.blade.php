@@ -128,8 +128,7 @@
                                             {{ Auth::guest() ? 'disabled' : '' }}>
                                         <option value="" disabled {{ old('scheduled_hour') === null ? 'selected' : '' }}>Jam</option>
                                         @foreach (range(0, 23) as $hour)
-                                            @php($hourValue = str_pad((string) $hour, 2, '0', STR_PAD_LEFT))
-                                            <option value="{{ $hourValue }}" {{ old('scheduled_hour') === $hourValue ? 'selected' : '' }}>{{ $hourValue }}</option>
+                                            <option value="{{ sprintf('%02d', $hour) }}" {{ old('scheduled_hour') === sprintf('%02d', $hour) ? 'selected' : '' }}>{{ sprintf('%02d', $hour) }}</option>
                                         @endforeach
                                     </select>
                                     <select id="bookingMinuteInput" name="scheduled_minute" required
@@ -137,8 +136,7 @@
                                             {{ Auth::guest() ? 'disabled' : '' }}>
                                         <option value="" disabled {{ old('scheduled_minute') === null ? 'selected' : '' }}>Menit</option>
                                         @foreach (range(0, 59) as $minute)
-                                            @php($minuteValue = str_pad((string) $minute, 2, '0', STR_PAD_LEFT))
-                                            <option value="{{ $minuteValue }}" {{ old('scheduled_minute') === $minuteValue ? 'selected' : '' }}>{{ $minuteValue }}</option>
+                                            <option value="{{ sprintf('%02d', $minute) }}" {{ old('scheduled_minute') === sprintf('%02d', $minute) ? 'selected' : '' }}>{{ sprintf('%02d', $minute) }}</option>
                                         @endforeach
                                     </select>
                                 </div>
