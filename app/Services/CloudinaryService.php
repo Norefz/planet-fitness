@@ -4,6 +4,7 @@ namespace App\Services;
 
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 class CloudinaryService
@@ -36,6 +37,83 @@ class CloudinaryService
                 . 'CLOUDINARY_API_KEY, dan CLOUDINARY_API_SECRET sudah diisi di file .env.'
             );
         }
+    }
+
+    /**
+     * Create short-lived parameters for a signed browser-to-Cloudinary upload.
+     * The API secret stays on the server; only the signed request is returned.
+     */
+    public function createVideoUploadSignature(string $userId): array
+    {
+        $this->ensureConfigured();
+
+        $timestamp = time();
+        $publicId = 'exercise-' . Str::uuid();
+        $signedParams = [
+            'folder' => $this->folder,
+            'public_id' => $publicId,
+            'timestamp' => $timestamp,
+        ];
+
+        return [
+            'cloud_name' => $this->cloudName,
+            'api_key' => $this->apiKey,
+            'upload_url' => "https://api.cloudinary.com/v1_1/{$this->cloudName}/video/upload",
+            'folder' => $this->folder,
+            'public_id' => $publicId,
+            'timestamp' => $timestamp,
+            'signature' => $this->generateSignature($signedParams),
+            'upload_ticket' => hash_hmac('sha256', $userId . '|' . $publicId . '|' . $timestamp, config('app.key')),
+        ];
+    }
+
+    /**
+     * Verify Cloudinary's signed upload response before saving its asset URL.
+     *
+     * @return array{url: string, public_id: string}
+     */
+    public function verifyVideoUploadResponse(array $payload, string $userId): array
+    {
+        $this->ensureConfigured();
+
+        $publicId = (string) ($payload['public_id'] ?? '');
+        $version = (string) ($payload['version'] ?? '');
+        $format = strtolower((string) ($payload['format'] ?? ''));
+        $signature = (string) ($payload['signature'] ?? '');
+        $secureUrl = (string) ($payload['secure_url'] ?? '');
+        $timestamp = (string) ($payload['timestamp'] ?? '');
+        $ticket = (string) ($payload['upload_ticket'] ?? '');
+        $uploadName = basename(str_replace('\\', '/', $publicId));
+
+        if ($publicId === '' || ! ctype_digit($version)
+            || ! ctype_digit($timestamp)
+            || abs(time() - (int) $timestamp) > 3600
+            || ! preg_match('/^exercise-[0-9a-f-]{36}$/i', $uploadName)
+            || ! in_array($format, ['mp4', 'mov', 'avi', 'webm', 'mkv'], true)) {
+            throw new RuntimeException('Respons upload video Cloudinary tidak valid.');
+        }
+
+        $expectedTicket = hash_hmac('sha256', $userId . '|' . $uploadName . '|' . $timestamp, config('app.key'));
+        if ($ticket === '' || ! hash_equals($expectedTicket, $ticket)) {
+            throw new RuntimeException('Tanda upload video tidak cocok dengan sesi mentor.');
+        }
+
+        $expectedSignature = sha1("public_id={$publicId}&version={$version}" . $this->apiSecret);
+        if ($signature === '' || ! hash_equals($expectedSignature, $signature)) {
+            throw new RuntimeException('Signature respons upload video Cloudinary tidak valid.');
+        }
+
+        $url = parse_url($secureUrl);
+        $expectedPrefix = '/' . $this->cloudName . '/video/upload/v' . $version . '/';
+        $expectedSuffix = '/' . $publicId . '.' . $format;
+        if (($url['scheme'] ?? null) !== 'https'
+            || ($url['host'] ?? null) !== 'res.cloudinary.com'
+            || ! str_starts_with($url['path'] ?? '', $expectedPrefix)
+            || ! str_ends_with($url['path'] ?? '', $expectedSuffix)) {
+            throw new RuntimeException('URL video Cloudinary tidak cocok dengan respons upload.');
+        }
+
+        return ['url' => $secureUrl, 'public_id' => $publicId];
     }
 
     /**

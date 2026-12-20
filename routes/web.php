@@ -135,6 +135,8 @@ Route::prefix('mentor')->group(function () {
                 ->name('programs.toggle-status');
 
             // ─── Latihan di dalam Program (banyak jenis latihan per program) ────
+            Route::post('/programs/{program}/exercises/upload-signature', [WorkoutExerciseController::class, 'videoUploadSignature'])
+                ->name('programs.exercises.upload-signature');
             Route::post('/programs/{program}/exercises', [WorkoutExerciseController::class, 'store'])->name('programs.exercises.store');
             Route::put('/programs/{program}/exercises/{exercise}', [WorkoutExerciseController::class, 'update'])->name('programs.exercises.update');
             Route::delete('/programs/{program}/exercises/{exercise}', [WorkoutExerciseController::class, 'destroy'])->name('programs.exercises.destroy');

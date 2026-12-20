@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\WorkoutExercise;
 use App\Models\WorkoutProgram;
 use App\Services\CloudinaryService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,6 +18,13 @@ class WorkoutExerciseController extends Controller
     {
     }
 
+    public function videoUploadSignature(WorkoutProgram $program): JsonResponse
+    {
+        $this->authorizeOwner($program);
+
+        return response()->json($this->cloudinary->createVideoUploadSignature((string) Auth::id()));
+    }
+
     /**
      * CREATE — tambahkan satu jenis latihan baru ke dalam program.
      */
@@ -25,10 +33,11 @@ class WorkoutExerciseController extends Controller
         $this->authorizeOwner($program);
 
         $validated = $this->validateExercise($request);
-        unset($validated['video']);
+        $uploadedVideo = $validated['uploaded_video'] ?? null;
+        unset($validated['uploaded_video']);
 
-        if ($request->hasFile('video')) {
-            $uploaded = $this->cloudinary->uploadVideo($request->file('video'));
+        if ($uploadedVideo) {
+            $uploaded = $this->cloudinary->verifyVideoUploadResponse($uploadedVideo, (string) Auth::id());
             $validated['video_url']       = $uploaded['url'];
             $validated['video_public_id'] = $uploaded['public_id'];
         }
@@ -51,14 +60,15 @@ class WorkoutExerciseController extends Controller
         $this->authorizeExercise($program, $exercise);
 
         $validated = $this->validateExercise($request);
-        unset($validated['video']);
+        $uploadedVideo = $validated['uploaded_video'] ?? null;
+        unset($validated['uploaded_video']);
 
         $oldPublicId = null;
 
-        if ($request->hasFile('video')) {
+        if ($uploadedVideo) {
             $oldPublicId = $exercise->video_public_id;
 
-            $uploaded = $this->cloudinary->uploadVideo($request->file('video'));
+            $uploaded = $this->cloudinary->verifyVideoUploadResponse($uploadedVideo, (string) Auth::id());
             $validated['video_url']       = $uploaded['url'];
             $validated['video_public_id'] = $uploaded['public_id'];
         }
@@ -126,7 +136,14 @@ class WorkoutExerciseController extends Controller
         return $request->validate([
             'name'             => ['required', 'string', 'max:150'],
             'description'      => ['nullable', 'string', 'max:1000'],
-            'video'            => ['nullable', 'file', 'mimes:mp4,mov,avi,webm,mkv', 'max:102400'], // maks 100MB
+            'uploaded_video' => ['nullable', 'array'],
+            'uploaded_video.public_id' => ['required_with:uploaded_video', 'string', 'max:255'],
+            'uploaded_video.version' => ['required_with:uploaded_video', 'integer', 'min:1'],
+            'uploaded_video.format' => ['required_with:uploaded_video', 'in:mp4,mov,avi,webm,mkv'],
+            'uploaded_video.signature' => ['required_with:uploaded_video', 'string', 'size:40'],
+            'uploaded_video.secure_url' => ['required_with:uploaded_video', 'url', 'max:2048'],
+            'uploaded_video.timestamp' => ['required_with:uploaded_video', 'integer', 'min:1'],
+            'uploaded_video.upload_ticket' => ['required_with:uploaded_video', 'string', 'size:64'],
             'sets'             => ['nullable', 'integer', 'min:1', 'max:99'],
             'reps'             => ['nullable', 'integer', 'min:1', 'max:999'],
             'duration_seconds' => ['nullable', 'integer', 'min:1', 'max:3600'],

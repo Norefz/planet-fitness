@@ -28,15 +28,24 @@
       </div>
     @endif
 
-    <input type="file" name="video" id="video-{{ $exercise->exists ? $exercise->id : 'new' }}" accept="video/*"
+    <input type="file" id="video-{{ $exercise->exists ? $exercise->id : 'new' }}" accept="video/mp4,video/quicktime,video/x-msvideo,video/webm,video/x-matroska"
            class="w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-600 hover:file:bg-primary-100" />
+
+    <input type="hidden" name="uploaded_video[public_id]" data-upload-field="public_id" disabled>
+    <input type="hidden" name="uploaded_video[version]" data-upload-field="version" disabled>
+    <input type="hidden" name="uploaded_video[format]" data-upload-field="format" disabled>
+    <input type="hidden" name="uploaded_video[signature]" data-upload-field="signature" disabled>
+    <input type="hidden" name="uploaded_video[secure_url]" data-upload-field="secure_url" disabled>
+    <input type="hidden" name="uploaded_video[timestamp]" data-upload-field="timestamp" disabled>
+    <input type="hidden" name="uploaded_video[upload_ticket]" data-upload-field="upload_ticket" disabled>
+    <p data-video-upload-status class="hidden text-xs text-primary-700" role="status" aria-live="polite"></p>
 
     <p class="text-xs text-slate-400">
       Format MP4, MOV, AVI, WEBM, atau MKV — maks. 100MB.
       @if ($exercise->video_url) Biarkan kosong jika tidak ingin mengganti video. @endif
     </p>
 
-    @error('video')
+    @error('uploaded_video')
       <p class="flex items-center gap-1 text-xs text-red-600">
         <x-mentor.icon name="alert-circle" class="w-3.5 h-3.5 shrink-0" />
         {{ $message }}
