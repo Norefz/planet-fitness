@@ -97,14 +97,24 @@
             <div class="lg:col-span-2 bg-white border border-slate-200 rounded-3xl p-6">
                 <h3 class="text-sm font-bold text-slate-900 mb-5">Perbarui Informasi</h3>
 
-                <form method="POST" action="{{ route('member.profile.update') }}" enctype="multipart/form-data" class="space-y-5">
+                <form method="POST" action="{{ route('member.profile.update') }}"
+                      data-direct-image-upload-form data-signature-url="{{ route('member.profile.photo-upload-signature') }}"
+                      data-max-bytes="2097152" class="space-y-5">
                     @csrf
                     @method('PUT')
 
                     {{-- Input file tersembunyi, dipicu lewat ikon kamera di kartu avatar --}}
-                    <input id="photo-input" type="file" name="photo" accept="image/png,image/jpeg,image/webp"
+                    <input id="photo-input" type="file" accept="image/png,image/jpeg,image/webp"
                            class="hidden" @change="onFileChange">
-                    @error('photo')
+                    <input type="hidden" name="uploaded_photo[public_id]" data-image-upload-field="public_id" disabled>
+                    <input type="hidden" name="uploaded_photo[version]" data-image-upload-field="version" disabled>
+                    <input type="hidden" name="uploaded_photo[format]" data-image-upload-field="format" disabled>
+                    <input type="hidden" name="uploaded_photo[signature]" data-image-upload-field="signature" disabled>
+                    <input type="hidden" name="uploaded_photo[secure_url]" data-image-upload-field="secure_url" disabled>
+                    <input type="hidden" name="uploaded_photo[timestamp]" data-image-upload-field="timestamp" disabled>
+                    <input type="hidden" name="uploaded_photo[upload_ticket]" data-image-upload-field="upload_ticket" disabled>
+                    <p data-image-upload-status class="hidden text-xs" role="status" aria-live="polite"></p>
+                    @error('uploaded_photo')
                         <p class="text-xs text-red-500 -mt-3">{{ $message }}</p>
                     @enderror
 
@@ -180,4 +190,5 @@
         </div>
     </div>
 </div>
+@include('partials.direct-cloudinary-image-upload')
 @endsection

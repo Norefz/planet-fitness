@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Mentor;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\CloudinaryService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
@@ -96,6 +98,14 @@ class ProfileController extends Controller
         return view('mentor.profile.edit', compact('user', 'mentor'));
     }
 
+    public function photoUploadSignature(): JsonResponse
+    {
+        return response()->json($this->cloudinary->createImageUploadSignature(
+            (string) Auth::id(),
+            'mentor-profile-pictures',
+        ));
+    }
+
     // ─── Fitur Update Profil Biasa (Bawaanmu) ─────────────────────────────────
     public function update(Request $request): RedirectResponse
     {
@@ -108,8 +118,17 @@ class ProfileController extends Controller
             'bio'             => ['nullable', 'string', 'max:1000'],
             'certification'   => ['nullable', 'string', 'max:255'],
             'specialization'  => ['nullable', 'string', 'max:255'],
-            'photo'           => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:2048'],
+            'uploaded_photo' => ['nullable', 'array'],
+            'uploaded_photo.public_id' => ['required_with:uploaded_photo', 'string', 'max:255'],
+            'uploaded_photo.version' => ['required_with:uploaded_photo', 'integer', 'min:1'],
+            'uploaded_photo.format' => ['required_with:uploaded_photo', 'in:jpg,jpeg,png,webp'],
+            'uploaded_photo.signature' => ['required_with:uploaded_photo', 'string', 'size:40'],
+            'uploaded_photo.secure_url' => ['required_with:uploaded_photo', 'url', 'max:2048'],
+            'uploaded_photo.timestamp' => ['required_with:uploaded_photo', 'integer', 'min:1'],
+            'uploaded_photo.upload_ticket' => ['required_with:uploaded_photo', 'string', 'size:64'],
         ]);
+        $uploadedPhoto = $validated['uploaded_photo'] ?? null;
+        unset($validated['uploaded_photo']);
 
         $user->update(['name' => $validated['name']]);
 
@@ -123,23 +142,32 @@ class ProfileController extends Controller
         // Unggah foto profil baru ke Cloudinary (jika ada), lalu hapus foto
         // lama dari Cloudinary setelah foto baru berhasil tersimpan — sama
         // seperti alur foto profil member.
-        if ($request->hasFile('photo')) {
+        $oldPublicId = null;
+        if ($uploadedPhoto) {
             $oldPublicId = $mentor->profile_photo_public_id;
 
-            $uploaded = $this->cloudinary->uploadImage($request->file('photo'), 'mentor-profile-pictures');
+            try {
+                $uploaded = $this->cloudinary->verifyImageUploadResponse(
+                    $uploadedPhoto,
+                    (string) $user->id,
+                    'mentor-profile-pictures',
+                );
+            } catch (\RuntimeException $exception) {
+                throw ValidationException::withMessages(['uploaded_photo' => $exception->getMessage()]);
+            }
             $mentorData['profile_photo_url']       = $uploaded['url'];
             $mentorData['profile_photo_public_id'] = $uploaded['public_id'];
-
-            if ($oldPublicId) {
-                try {
-                    $this->cloudinary->deleteImage($oldPublicId);
-                } catch (\Throwable $e) {
-                    report($e);
-                }
-            }
         }
 
         $mentor->update($mentorData);
+
+        if ($oldPublicId) {
+            try {
+                $this->cloudinary->deleteImage($oldPublicId);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
 
         // Mentor yang belum diverifikasi admin diarahkan kembali ke halaman
         // menunggu persetujuan setelah menyimpan, bukan ke form edit lagi —

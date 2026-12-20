@@ -80,6 +80,7 @@ Route::prefix('member')->name('member.')->group(function () {
         Route::delete('/log-nutrisi/{mealLog}', [MealLogController::class, 'destroy'])->name('log-nutrisi.destroy');
 
         // ─── Profil Saya (biodata + foto profil via Cloudinary) ─────────────
+        Route::post('/profile/photo-upload-signature', [MemberProfileController::class, 'photoUploadSignature'])->name('profile.photo-upload-signature');
         Route::get('/profile', [MemberProfileController::class, 'edit'])->name('profile.edit');
         Route::put('/profile', [MemberProfileController::class, 'update'])->name('profile.update');
         Route::delete('/profile/photo', [MemberProfileController::class, 'destroyPhoto'])->name('profile.photo.destroy');
@@ -150,6 +151,7 @@ Route::prefix('mentor')->group(function () {
             Route::patch('/bookings/{booking}', [MentorBookingController::class, 'update'])->name('bookings.update');
 
             // ─── Profil & Sertifikasi ────────────────────────────────────────────
+            Route::post('/profile/photo-upload-signature', [MentorProfileController::class, 'photoUploadSignature'])->name('profile.photo-upload-signature');
             Route::get('/profile', [MentorProfileController::class, 'edit'])->name('profile.edit');
             Route::put('/profile', [MentorProfileController::class, 'update'])->name('profile.update');
             Route::delete('/profile/photo', [MentorProfileController::class, 'destroyPhoto'])->name('profile.photo.destroy');

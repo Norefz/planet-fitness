@@ -47,15 +47,25 @@
     <x-mentor.card class="lg:col-span-2">
       <h3 class="text-sm font-bold text-slate-900 mb-5">Perbarui Informasi</h3>
 
-      <form method="POST" action="{{ route('mentor.profile.update') }}" enctype="multipart/form-data" class="space-y-5">
+      <form method="POST" action="{{ route('mentor.profile.update') }}"
+            data-direct-image-upload-form data-signature-url="{{ route('mentor.profile.photo-upload-signature') }}"
+            data-max-bytes="2097152" class="space-y-5">
         @csrf
         @method('PUT')
 
         <div class="flex flex-col gap-1.5">
           <label class="text-xs font-semibold text-slate-700">Foto Profil</label>
-          <input type="file" name="photo" accept="image/*"
+          <input type="file" accept="image/png,image/jpeg,image/webp"
                  class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm file:mr-4 file:py-1.5 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" />
-          @error('photo')
+          <input type="hidden" name="uploaded_photo[public_id]" data-image-upload-field="public_id" disabled>
+          <input type="hidden" name="uploaded_photo[version]" data-image-upload-field="version" disabled>
+          <input type="hidden" name="uploaded_photo[format]" data-image-upload-field="format" disabled>
+          <input type="hidden" name="uploaded_photo[signature]" data-image-upload-field="signature" disabled>
+          <input type="hidden" name="uploaded_photo[secure_url]" data-image-upload-field="secure_url" disabled>
+          <input type="hidden" name="uploaded_photo[timestamp]" data-image-upload-field="timestamp" disabled>
+          <input type="hidden" name="uploaded_photo[upload_ticket]" data-image-upload-field="upload_ticket" disabled>
+          <p data-image-upload-status class="hidden text-xs" role="status" aria-live="polite"></p>
+          @error('uploaded_photo')
             <p class="flex items-center gap-1 text-xs text-red-600">
               <x-mentor.icon name="alert-circle" class="w-3.5 h-3.5 shrink-0" /> {{ $message }}
             </p>
@@ -111,5 +121,6 @@
       @endif
     </x-mentor.card>
   </div>
+  @include('partials.direct-cloudinary-image-upload')
 
 @endsection

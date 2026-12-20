@@ -11,6 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 
 class WorkoutExerciseController extends Controller
 {
@@ -37,7 +38,11 @@ class WorkoutExerciseController extends Controller
         unset($validated['uploaded_video']);
 
         if ($uploadedVideo) {
-            $uploaded = $this->cloudinary->verifyVideoUploadResponse($uploadedVideo, (string) Auth::id());
+            try {
+                $uploaded = $this->cloudinary->verifyVideoUploadResponse($uploadedVideo, (string) Auth::id());
+            } catch (\RuntimeException $exception) {
+                throw ValidationException::withMessages(['uploaded_video' => $exception->getMessage()]);
+            }
             $validated['video_url']       = $uploaded['url'];
             $validated['video_public_id'] = $uploaded['public_id'];
         }
@@ -68,7 +73,11 @@ class WorkoutExerciseController extends Controller
         if ($uploadedVideo) {
             $oldPublicId = $exercise->video_public_id;
 
-            $uploaded = $this->cloudinary->verifyVideoUploadResponse($uploadedVideo, (string) Auth::id());
+            try {
+                $uploaded = $this->cloudinary->verifyVideoUploadResponse($uploadedVideo, (string) Auth::id());
+            } catch (\RuntimeException $exception) {
+                throw ValidationException::withMessages(['uploaded_video' => $exception->getMessage()]);
+            }
             $validated['video_url']       = $uploaded['url'];
             $validated['video_public_id'] = $uploaded['public_id'];
         }
