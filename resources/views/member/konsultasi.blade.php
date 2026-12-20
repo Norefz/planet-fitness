@@ -115,18 +115,37 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div class="space-y-1.5">
                                 <label for="bookingDateInput" class="text-xs font-medium text-slate-500">Tanggal</label>
-                                <input id="bookingDateInput" type="date" name="scheduled_date" value="{{ old('scheduled_date') }}" required
+                                <input id="bookingDateInput" type="date" name="scheduled_date" value="{{ old('scheduled_date') }}"
+                                       min="{{ now('Asia/Jakarta')->format('Y-m-d') }}" required
                                        class="w-full px-4 py-3 bg-slate-50/50 border border-slate-200 rounded-2xl text-sm text-slate-700 focus:outline-emerald-500"
                                        {{ Auth::guest() ? 'disabled' : '' }}>
                             </div>
                             <div class="space-y-1.5">
                                 <label for="bookingTimeInput" class="text-xs font-medium text-slate-500">Jam (WIB)</label>
-                                <input id="bookingTimeInput" type="time" name="scheduled_time" value="{{ old('scheduled_time') }}" required
-                                       class="w-full px-4 py-3 bg-slate-50/50 border border-slate-200 rounded-2xl text-sm text-slate-700 focus:outline-emerald-500"
-                                       {{ Auth::guest() ? 'disabled' : '' }}>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <select id="bookingHourInput" name="scheduled_hour" required
+                                            class="w-full px-3 py-3 bg-slate-50/50 border border-slate-200 rounded-2xl text-sm text-slate-700 focus:outline-emerald-500"
+                                            {{ Auth::guest() ? 'disabled' : '' }}>
+                                        <option value="" disabled {{ old('scheduled_hour') === null ? 'selected' : '' }}>Jam</option>
+                                        @foreach (range(0, 23) as $hour)
+                                            @php($hourValue = str_pad((string) $hour, 2, '0', STR_PAD_LEFT))
+                                            <option value="{{ $hourValue }}" {{ old('scheduled_hour') === $hourValue ? 'selected' : '' }}>{{ $hourValue }}</option>
+                                        @endforeach
+                                    </select>
+                                    <select id="bookingMinuteInput" name="scheduled_minute" required
+                                            class="w-full px-3 py-3 bg-slate-50/50 border border-slate-200 rounded-2xl text-sm text-slate-700 focus:outline-emerald-500"
+                                            {{ Auth::guest() ? 'disabled' : '' }}>
+                                        <option value="" disabled {{ old('scheduled_minute') === null ? 'selected' : '' }}>Menit</option>
+                                        @foreach (range(0, 59) as $minute)
+                                            @php($minuteValue = str_pad((string) $minute, 2, '0', STR_PAD_LEFT))
+                                            <option value="{{ $minuteValue }}" {{ old('scheduled_minute') === $minuteValue ? 'selected' : '' }}>{{ $minuteValue }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
                             </div>
                         </div>
                         <input type="hidden" name="scheduled_at" id="scheduledAtInput">
+                        <p id="bookingTimeError" class="hidden text-xs text-red-600" role="alert"></p>
                         @error('scheduled_at')
                             <p class="text-xs text-red-600">{{ $message }}</p>
                         @enderror
@@ -347,14 +366,27 @@
     <script>
         document.getElementById('consultationBookingForm')?.addEventListener('submit', function (event) {
             const date = document.getElementById('bookingDateInput').value;
-            const time = document.getElementById('bookingTimeInput').value;
+            const hour = document.getElementById('bookingHourInput').value;
+            const minute = document.getElementById('bookingMinuteInput').value;
+            const error = document.getElementById('bookingTimeError');
 
-            if (!date || !time) {
+            if (!date || !hour || !minute) {
                 event.preventDefault();
+                error.textContent = 'Pilih tanggal, jam, dan menit konsultasi.';
+                error.classList.remove('hidden');
                 return;
             }
 
-            document.getElementById('scheduledAtInput').value = `${date}T${time}`;
+            const selectedAt = new Date(`${date}T${hour}:${minute}:00+07:00`);
+            if (Number.isNaN(selectedAt.getTime()) || selectedAt.getTime() <= Date.now()) {
+                event.preventDefault();
+                error.textContent = 'Jadwal konsultasi harus berada di masa depan (WIB).';
+                error.classList.remove('hidden');
+                return;
+            }
+
+            error.classList.add('hidden');
+            document.getElementById('scheduledAtInput').value = `${date}T${hour}:${minute}`;
         });
 
         function selectMentor(id, name) {
