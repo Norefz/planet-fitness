@@ -24,7 +24,7 @@ class MentorDemoSeeder extends Seeder
     public function run(): void
     {
         // ─── Akun mentor demo (langsung aktif & terverifikasi) ─────────────
-        $mentorUser = User::firstOrCreate(
+        $mentorUser = User::updateOrCreate(
             ['email' => 'mentor@planetfitness.test'],
             [
                 'name'      => 'Rini Andini',
@@ -34,7 +34,7 @@ class MentorDemoSeeder extends Seeder
             ]
         );
 
-        $mentor = Mentor::firstOrCreate(
+        $mentor = Mentor::updateOrCreate(
             ['user_id' => $mentorUser->id],
             [
                 'full_name'      => 'Rini Andini',
@@ -68,51 +68,88 @@ class MentorDemoSeeder extends Seeder
 
         // ─── Program latihan contoh ──────────────────────────────────────────
         $programDefinitions = [
-            'Full Body Fat Burn'          => ['category' => 'Fat Burn', 'level' => 'menengah', 'status' => 'published', 'duration_weeks' => 6, 'sessions_per_week' => 4],
-            'Hypertrophy Strength Builder' => ['category' => 'Kekuatan', 'level' => 'lanjutan', 'status' => 'published', 'duration_weeks' => 8, 'sessions_per_week' => 5],
-            'Core Stability 21 Hari'       => ['category' => 'Core', 'level' => 'pemula', 'status' => 'draft', 'duration_weeks' => 3, 'sessions_per_week' => 3],
+            'Full Body Fat Burn' => [
+                'category' => 'Fat Burn', 'level' => 'menengah', 'status' => 'published',
+                'duration_weeks' => 6, 'sessions_per_week' => 4,
+                'description' => 'Program latihan seluruh tubuh untuk meningkatkan kebugaran dan membantu pembakaran kalori. Kombinasi gerakan kekuatan dan kardio dengan pilihan intensitas yang bisa disesuaikan.',
+            ],
+            'Hypertrophy Strength Builder' => [
+                'category' => 'Kekuatan', 'level' => 'lanjutan', 'status' => 'published',
+                'duration_weeks' => 8, 'sessions_per_week' => 4,
+                'description' => 'Program pembentukan otot dengan fokus pada teknik gerakan, kontrol repetisi, dan progres beban bertahap. Gunakan beban yang tetap memungkinkan postur terjaga.',
+            ],
+            'Core Stability 21 Hari' => [
+                'category' => 'Core', 'level' => 'pemula', 'status' => 'published',
+                'duration_weeks' => 3, 'sessions_per_week' => 3,
+                'description' => 'Latihan bertahap untuk memperkuat otot inti, meningkatkan kontrol tubuh, dan mendukung postur yang stabil saat bergerak maupun berolahraga.',
+            ],
+            'Lower Body Strength & Glutes' => [
+                'category' => 'Kekuatan', 'level' => 'menengah', 'status' => 'published',
+                'duration_weeks' => 6, 'sessions_per_week' => 3,
+                'description' => 'Program penguatan paha dan glute dengan gerakan dominan pinggul dan lutut. Awali dengan beban ringan, jaga lutut searah jari kaki, lalu tingkatkan beban secara bertahap.',
+            ],
+            'Cardio Conditioning 4 Minggu' => [
+                'category' => 'Kardio', 'level' => 'pemula', 'status' => 'published',
+                'duration_weeks' => 4, 'sessions_per_week' => 3,
+                'description' => 'Program interval kardio berdampak rendah hingga sedang untuk membangun stamina. Sesuaikan kecepatan dengan kemampuan dan ambil jeda saat napas belum pulih.',
+            ],
         ];
 
         $programs = collect($programDefinitions)->map(function ($p, $title) use ($mentor) {
-            return WorkoutProgram::firstOrCreate(
+            return WorkoutProgram::updateOrCreate(
                 ['mentor_id' => $mentor->id, 'title' => $title],
                 array_merge($p, [
                     'title'        => $title,
-                    'description'  => 'Program latihan terstruktur yang disusun oleh ' . $mentor->full_name . ' untuk membantu member mencapai target kebugaran mereka.',
-                    'published_at' => $p['status'] === 'published' ? now()->subDays(rand(1, 20)) : null,
+                    'description'  => $p['description'],
+                    'video_url'    => null,
+                    'published_at' => $p['status'] === 'published' ? now()->subDays(7) : null,
                 ])
             );
         });
 
-        // ─── Beberapa jenis latihan per program — inilah inti dari fitur baru:
-        // satu program bisa punya banyak latihan, masing-masing dengan video,
-        // set/repetisi (atau durasi), dan istirahatnya sendiri.
+        // ─── Empat materi latihan untuk setiap program. ─────────────────────
         $exerciseDefinitions = [
             'Full Body Fat Burn' => [
-                ['name' => 'Jumping Jacks',      'sets' => 3, 'reps' => 20, 'rest_seconds' => 30, 'video_url' => 'https://youtube.com/watch?v=jumping-jacks'],
-                ['name' => 'Burpees',            'sets' => 3, 'reps' => 12, 'rest_seconds' => 45, 'video_url' => 'https://youtube.com/watch?v=burpees'],
-                ['name' => 'Mountain Climbers',  'sets' => 3, 'duration_seconds' => 30, 'rest_seconds' => 30],
-                ['name' => 'High Knees',         'sets' => 3, 'duration_seconds' => 30, 'rest_seconds' => 20],
+                ['name' => 'Bodyweight Squat', 'description' => 'Berdiri selebar bahu. Dorong pinggul ke belakang, tekuk lutut searah jari kaki, lalu berdiri kembali sambil menjaga dada tetap terbuka.', 'sets' => 3, 'reps' => 12, 'rest_seconds' => 45],
+                ['name' => 'Incline Push-up', 'description' => 'Letakkan tangan pada bangku yang stabil. Turunkan dada ke arah tepi bangku dengan badan lurus, lalu dorong kembali. Semakin rendah tumpuan, semakin menantang.', 'sets' => 3, 'reps' => 10, 'rest_seconds' => 45],
+                ['name' => 'Glute Bridge', 'description' => 'Berbaring dengan lutut ditekuk dan telapak kaki menapak. Kencangkan perut, dorong pinggul ke atas dengan kontraksi glute, lalu turunkan perlahan.', 'sets' => 3, 'reps' => 15, 'rest_seconds' => 30],
+                ['name' => 'Marching Plank', 'description' => 'Mulai dari posisi plank tinggi dengan badan stabil. Angkat satu tangan menyentuh bahu berlawanan secara bergantian tanpa membiarkan pinggul bergoyang.', 'sets' => 3, 'duration_seconds' => 30, 'rest_seconds' => 45],
             ],
             'Hypertrophy Strength Builder' => [
-                ['name' => 'Barbell Back Squat', 'sets' => 4, 'reps' => 8,  'rest_seconds' => 90, 'video_url' => 'https://youtube.com/watch?v=back-squat',
-                    'description' => 'Jaga punggung tetap netral, turun hingga paha sejajar lantai.'],
-                ['name' => 'Bench Press',        'sets' => 4, 'reps' => 8,  'rest_seconds' => 90, 'video_url' => 'https://youtube.com/watch?v=bench-press'],
-                ['name' => 'Deadlift',           'sets' => 3, 'reps' => 6,  'rest_seconds' => 120],
-                ['name' => 'Bent-over Row',      'sets' => 3, 'reps' => 10, 'rest_seconds' => 60],
+                ['name' => 'Goblet Squat', 'description' => 'Pegang satu dumbbell di depan dada. Turunkan pinggul dengan punggung netral dan lutut mengikuti arah jari kaki, lalu berdiri dengan dorongan dari telapak kaki.', 'sets' => 4, 'reps' => 8, 'rest_seconds' => 90],
+                ['name' => 'Dumbbell Floor Press', 'description' => 'Berbaring di lantai dengan dumbbell di sisi dada. Dorong beban ke atas tanpa mengunci siku secara keras, lalu turunkan sampai lengan atas menyentuh lantai dengan terkendali.', 'sets' => 4, 'reps' => 10, 'rest_seconds' => 90],
+                ['name' => 'Dumbbell Romanian Deadlift', 'description' => 'Pegang dumbbell di depan paha. Dorong pinggul ke belakang dengan lutut sedikit ditekuk dan punggung netral, turunkan beban sampai regangan terasa di hamstring, lalu berdiri.', 'sets' => 3, 'reps' => 10, 'rest_seconds' => 90],
+                ['name' => 'One-arm Dumbbell Row', 'description' => 'Sangga satu tangan pada bangku dan condongkan badan dengan punggung rata. Tarik dumbbell menuju pinggang, rapatkan tulang belikat, lalu turunkan perlahan.', 'sets' => 3, 'reps' => 12, 'rest_seconds' => 60],
             ],
             'Core Stability 21 Hari' => [
-                ['name' => 'Plank',              'sets' => 3, 'duration_seconds' => 45, 'rest_seconds' => 30, 'video_url' => 'https://youtube.com/watch?v=plank'],
-                ['name' => 'Russian Twist',       'sets' => 3, 'reps' => 20, 'rest_seconds' => 20],
-                ['name' => 'Leg Raise',          'sets' => 3, 'reps' => 15, 'rest_seconds' => 30],
+                ['name' => 'Dead Bug', 'description' => 'Berbaring telentang dengan pinggul dan lutut membentuk sudut 90 derajat. Jaga punggung bawah tetap menempel saat menurunkan lengan dan kaki berlawanan secara bergantian.', 'sets' => 3, 'reps' => 10, 'rest_seconds' => 30],
+                ['name' => 'Bird Dog', 'description' => 'Mulai dengan posisi merangkak. Luruskan lengan dan kaki berlawanan sambil menjaga pinggul tetap sejajar, tahan sebentar, lalu ganti sisi.', 'sets' => 3, 'reps' => 10, 'rest_seconds' => 30],
+                ['name' => 'Side Plank', 'description' => 'Tumpu pada satu siku dengan bahu berada tepat di atas siku. Angkat pinggul hingga tubuh membentuk garis lurus dan tahan tanpa memutar badan.', 'sets' => 3, 'duration_seconds' => 25, 'rest_seconds' => 30],
+                ['name' => 'Glute Bridge March', 'description' => 'Tahan posisi glute bridge dengan pinggul terangkat. Angkat satu kaki beberapa sentimeter tanpa membiarkan pinggul turun, lalu ganti sisi secara bergantian.', 'sets' => 3, 'reps' => 10, 'rest_seconds' => 30],
+            ],
+            'Lower Body Strength & Glutes' => [
+                ['name' => 'Reverse Lunge', 'description' => 'Langkahkan satu kaki ke belakang dan turunkan badan dengan kontrol. Jaga lutut depan searah jari kaki, dorong lantai untuk kembali berdiri, lalu ganti sisi.', 'sets' => 3, 'reps' => 10, 'rest_seconds' => 60],
+                ['name' => 'Hip Thrust', 'description' => 'Sanggakan punggung atas pada bangku yang stabil, telapak kaki menapak. Dorong pinggul sampai badan sejajar, kencangkan glute di atas, lalu turunkan dengan perlahan.', 'sets' => 4, 'reps' => 12, 'rest_seconds' => 60],
+                ['name' => 'Step-up', 'description' => 'Naik ke bangku atau pijakan kokoh dengan satu kaki. Dorong melalui tumit kaki yang berada di atas tanpa meloncat, lalu turun perlahan dan ganti sisi.', 'sets' => 3, 'reps' => 10, 'rest_seconds' => 60],
+                ['name' => 'Calf Raise', 'description' => 'Berdiri tegak sambil berpegangan ringan untuk keseimbangan. Angkat tumit setinggi mungkin, tahan sebentar, lalu turunkan perlahan sampai betis meregang.', 'sets' => 3, 'reps' => 15, 'rest_seconds' => 45],
+            ],
+            'Cardio Conditioning 4 Minggu' => [
+                ['name' => 'Low-impact Jumping Jack', 'description' => 'Langkahkan satu kaki ke samping sambil mengangkat kedua tangan, lalu kembali ke tengah dan ganti sisi. Jaga ritme nyaman tanpa lompatan.', 'sets' => 3, 'duration_seconds' => 40, 'rest_seconds' => 30],
+                ['name' => 'Marching High Knees', 'description' => 'Berjalan di tempat sambil mengangkat lutut secara bergantian. Ayunkan lengan dengan rileks dan tingkatkan tempo hanya selama postur tetap stabil.', 'sets' => 3, 'duration_seconds' => 40, 'rest_seconds' => 30],
+                ['name' => 'Step-back Mountain Climber', 'description' => 'Mulai dari plank tinggi. Langkahkan satu lutut ke arah dada lalu kembali, bergantian sisi dengan kontrol dan pinggul tetap sejajar.', 'sets' => 3, 'duration_seconds' => 30, 'rest_seconds' => 45],
+                ['name' => 'Squat to Reach', 'description' => 'Lakukan squat pendek dengan pinggul ke belakang. Saat berdiri, raih tangan ke atas tanpa melengkungkan punggung, lalu ulangi pada tempo stabil.', 'sets' => 3, 'reps' => 12, 'rest_seconds' => 45],
             ],
         ];
 
         foreach ($exerciseDefinitions as $title => $exercises) {
             foreach ($exercises as $i => $ex) {
-                WorkoutExercise::firstOrCreate(
+                WorkoutExercise::updateOrCreate(
                     ['workout_program_id' => $programs[$title]->id, 'name' => $ex['name']],
-                    array_merge($ex, ['order_index' => $i + 1])
+                    array_merge($ex, [
+                        'video_url' => null,
+                        'video_public_id' => null,
+                        'order_index' => $i + 1,
+                    ])
                 );
             }
         }
