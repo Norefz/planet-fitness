@@ -66,6 +66,43 @@ class MentorDemoSeeder extends Seeder
             );
         });
 
+        // ─── Dua akun khusus untuk mendemokan alur membership member. ───────
+        $demoMemberAccounts = [
+            [
+                'name' => 'Demo Member Belum Bayar',
+                'email' => 'member.demo.unpaid@planetfitness.test',
+                'subscription_type' => 'free',
+                'subscription_expires_at' => null,
+            ],
+            [
+                'name' => 'Demo Member Premium',
+                'email' => 'member.demo.premium@planetfitness.test',
+                'subscription_type' => 'premium',
+                'subscription_expires_at' => now()->setDate(2037, 12, 31)->endOfDay(),
+            ],
+        ];
+
+        foreach ($demoMemberAccounts as $account) {
+            $demoUser = User::updateOrCreate(
+                ['email' => $account['email']],
+                [
+                    'name' => $account['name'],
+                    'password' => Hash::make('password'),
+                    'role' => 'member',
+                    'is_active' => true,
+                ]
+            );
+
+            Member::updateOrCreate(
+                ['user_id' => $demoUser->id],
+                [
+                    'full_name' => $account['name'],
+                    'subscription_type' => $account['subscription_type'],
+                    'subscription_expires_at' => $account['subscription_expires_at'],
+                ]
+            );
+        }
+
         // ─── Program latihan contoh ──────────────────────────────────────────
         $programDefinitions = [
             'Full Body Fat Burn' => [
@@ -212,5 +249,7 @@ class MentorDemoSeeder extends Seeder
         );
 
         $this->command?->info('Akun mentor demo: mentor@planetfitness.test / password');
+        $this->command?->info('Member belum bayar: member.demo.unpaid@planetfitness.test / password');
+        $this->command?->info('Member premium aktif: member.demo.premium@planetfitness.test / password');
     }
 }
