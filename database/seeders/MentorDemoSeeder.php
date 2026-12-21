@@ -101,7 +101,6 @@ class MentorDemoSeeder extends Seeder
                 array_merge($p, [
                     'title'        => $title,
                     'description'  => $p['description'],
-                    'video_url'    => null,
                     'published_at' => $p['status'] === 'published' ? now()->subDays(7) : null,
                 ])
             );
@@ -153,6 +152,10 @@ class MentorDemoSeeder extends Seeder
                 );
             }
         }
+
+        // Bersihkan URL lama dari run seeder sebelumnya untuk program demo ini.
+        WorkoutExercise::whereIn('workout_program_id', $programs->pluck('id'))
+            ->update(['video_url' => null, 'video_public_id' => null]);
 
         // ─── Progres member per program (WorkoutEnrollment) ─────────────────
         // Hanya program yang published yang realistis punya member terdaftar.
