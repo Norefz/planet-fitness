@@ -72,7 +72,7 @@
                 </svg>
                 Mulai Sekarang
             </a>
-            <a href="#demo" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl
+            <a href="{{ route('member.login') }}" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl
                            bg-white/12 border border-white/30 text-white text-sm font-semibold no-underline
                            backdrop-blur-md hover:bg-white/20 transition-all duration-300 cursor-pointer">
                 <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
@@ -80,7 +80,7 @@
                      stroke-linecap="round" stroke-linejoin="round">
                     <path d="M7 4v16l13 -8l-13 -8"/>
                 </svg>
-                Lihat Demo
+                Coba Akun Demo
             </a>
         </div>
 
