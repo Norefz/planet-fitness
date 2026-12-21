@@ -72,6 +72,21 @@
                class="w-full px-4 py-3 rounded-2xl border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition" />
       </div>
 
+      <div class="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 space-y-2.5">
+        <p class="text-xs font-semibold text-slate-600">Isi akun demo member</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" data-demo-email="member.demo.unpaid@planetfitness.test" data-demo-password="password"
+                  class="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-primary-300 hover:bg-primary-50 focus:outline-none focus:ring-4 focus:ring-primary/10">
+            Belum bayar
+          </button>
+          <button type="button" data-demo-email="member.demo.premium@planetfitness.test" data-demo-password="password"
+                  class="rounded-xl border border-primary-200 bg-primary-light px-3 py-2.5 text-xs font-semibold text-primary-dark transition hover:border-primary-300 hover:bg-primary-50 focus:outline-none focus:ring-4 focus:ring-primary/10">
+            Premium aktif
+          </button>
+        </div>
+        <p id="memberDemoStatus" class="sr-only" aria-live="polite"></p>
+      </div>
+
       <div class="flex items-center justify-between text-sm">
         <label class="flex items-center gap-2 cursor-pointer text-slate-500 font-medium">
           <input type="checkbox" name="remember" class="accent-primary w-4 h-4 cursor-pointer" />
@@ -100,4 +115,20 @@
 
   </div>
 </div>
+
+<script>
+  document.querySelectorAll('[data-demo-email]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const email = document.getElementById('email');
+      const password = document.getElementById('password');
+
+      if (!email || !password) return;
+
+      email.value = button.dataset.demoEmail;
+      password.value = button.dataset.demoPassword;
+      document.getElementById('memberDemoStatus').textContent = `Akun ${button.textContent.trim()} sudah diisi.`;
+      email.focus();
+    });
+  });
+</script>
 @endsection
