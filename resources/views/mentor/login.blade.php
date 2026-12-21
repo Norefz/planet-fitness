@@ -68,6 +68,17 @@
       <x-mentor.input name="email" label="Alamat Email" type="email" :value="old('email')" required autocomplete="email" placeholder="mentor@email.com" icon="user" />
       <x-mentor.input name="password" label="Kata Sandi" type="password" required autocomplete="current-password" placeholder="••••••••" />
 
+      <button
+        type="button"
+        id="fillDemoMentorCredentials"
+        class="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-primary-200 bg-primary-light px-4 py-2.5 text-sm font-semibold text-primary-dark transition hover:border-primary-300 hover:bg-primary-50 focus:outline-none focus:ring-4 focus:ring-primary-500/15"
+        aria-describedby="demoMentorStatus"
+      >
+        <x-mentor.icon name="user" class="w-4 h-4" />
+        Isi akun demo mentor
+      </button>
+      <p id="demoMentorStatus" class="sr-only" aria-live="polite"></p>
+
       <div class="flex items-center justify-between text-sm">
         <label class="flex items-center gap-2 cursor-pointer text-slate-500 font-medium">
           <input type="checkbox" name="remember" class="accent-primary-500 w-4 h-4 cursor-pointer rounded" />
@@ -93,4 +104,18 @@
 
   </div>
 </div>
+
+<script>
+  document.getElementById('fillDemoMentorCredentials')?.addEventListener('click', function () {
+    const email = document.getElementById('email');
+    const password = document.getElementById('password');
+
+    if (!email || !password) return;
+
+    email.value = 'mentor@planetfitness.test';
+    password.value = 'password';
+    document.getElementById('demoMentorStatus').textContent = 'Email dan kata sandi demo sudah diisi.';
+    email.focus();
+  });
+</script>
 @endsection
