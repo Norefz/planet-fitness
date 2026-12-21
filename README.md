@@ -10,6 +10,7 @@ Planet Fitness is a Laravel-based gym management platform that connects **member
 - Log daily nutrition against personal macro targets
 - Book, view, and cancel video consultations with a mentor (Zoom meetings are created automatically)
 - Manage profile details and profile photo (stored on Cloudinary)
+- Activate a monthly membership through Midtrans before accessing member-only features
 
 ### For Mentors
 - Register/login with email or Google OAuth, then complete an onboarding profile
@@ -105,8 +106,22 @@ Planet Fitness is a Laravel-based gym management platform that connects **member
 5. **(Optional) Seed demo data**
 
    ```bash
-   php artisan db:seed
+   php artisan db:seed --class=MentorDemoSeeder
    ```
+
+   This creates a verified mentor demo account, five published workout programs with exercise materials, two member demo accounts, and supporting sample members/bookings for mentor pages. Exercise video URLs are left empty. Run this only in an environment where you want demo accounts and sample data.
+
+## Demo Accounts
+
+The login pages include buttons that fill the relevant demo credentials. The buttons do not submit the login form.
+
+| Role / scenario | Login page | Email | Password | Access after login |
+|-----------------|------------|-------|----------|--------------------|
+| Mentor | `/mentor/login` | `mentor@planetfitness.test` | `password` | Mentor dashboard and five published training programs |
+| Member, unpaid | `/member/login` | `member.demo.unpaid@planetfitness.test` | `password` | Redirects to the membership payment page |
+| Member, premium | `/member/login` | `member.demo.premium@planetfitness.test` | `password` | Member features are available; demo membership expires on 2037-12-31 |
+
+The landing page's demo call to action opens the member login page. Choose the unpaid account to view the payment flow or the premium account to access member features. `MentorDemoSeeder` sets premium status only for the demo member; normal member payment and subscription rules are unchanged.
 
 6. **Run the app**
 
